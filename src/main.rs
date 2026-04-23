@@ -146,6 +146,7 @@ async fn main() -> anyhow::Result<()> {
         available_agents,
         container.config().agent.model.clone(),
         available_models,
+        container.config().web.clone().unwrap_or_default(),
     )?;
 
     info!("Interface created successfully");
@@ -299,6 +300,7 @@ fn create_interface(
     available_agents: Vec<String>,
     current_model: String,
     available_models: Vec<String>,
+    web_config: config::WebInterfaceConfig,
 ) -> anyhow::Result<Box<dyn Interface>> {
     match interface_type {
         config::InterfaceType::Tui => {
@@ -318,6 +320,7 @@ fn create_interface(
             tx,
             session_name,
             session_history,
+            web_config,
         ))),
         config::InterfaceType::Telegram => {
             anyhow::bail!(
