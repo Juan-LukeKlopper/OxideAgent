@@ -8,6 +8,7 @@ mod types;
 
 use crate::core::interface::Interface;
 use crate::interfaces::tui::Tui;
+use crate::interfaces::web::WebInterface;
 use crate::types::{AppEvent, ChatMessage};
 use clap::Parser;
 use reqwest::Client;
@@ -145,6 +146,7 @@ async fn main() -> anyhow::Result<()> {
         available_agents,
         container.config().agent.model.clone(),
         available_models,
+        container.config().web.clone().unwrap_or_default(),
     )?;
 
     info!("Interface created successfully");
@@ -206,6 +208,9 @@ fn create_default_config_from_cli(
             tools: vec![],
         },
         llm: llm_config.clone(),
+        web: None,
+        telegram: None,
+        discord: None,
     }
 }
 
@@ -295,6 +300,7 @@ fn create_interface(
     available_agents: Vec<String>,
     current_model: String,
     available_models: Vec<String>,
+    web_config: config::WebInterfaceConfig,
 ) -> anyhow::Result<Box<dyn Interface>> {
     match interface_type {
         config::InterfaceType::Tui => {
@@ -309,11 +315,13 @@ fn create_interface(
             )?;
             Ok(Box::new(tui))
         }
-        config::InterfaceType::Web => {
-            anyhow::bail!(
-                "Web interface is planned but not yet implemented. Please use --interface tui."
-            )
-        }
+        config::InterfaceType::Web => Ok(Box::new(WebInterface::new(
+            rx,
+            tx,
+            session_name,
+            session_history,
+            web_config,
+        ))),
         config::InterfaceType::Telegram => {
             anyhow::bail!(
                 "Telegram interface is planned but not yet implemented. Please use --interface tui."

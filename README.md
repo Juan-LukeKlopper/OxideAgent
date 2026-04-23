@@ -11,7 +11,7 @@ OxideAgent is a sophisticated AI agent that provides a powerful command-line int
 This project has undergone a comprehensive refactoring to improve its architecture, modularity, and maintainability:
 
 - **Modular Architecture**: Clean separation of core logic and interface implementations
-- **Interface Abstraction**: Support for multiple interface types (TUI, Web/Telegram/Discord scaffolding)
+- **Interface Abstraction**: Support for multiple interface types (TUI + built-in Web UI, Telegram/Discord planned)
 - **Configuration Management**: Centralized configuration with validation
 - **Dependency Injection**: Service container for managing component dependencies
 - **Enhanced Event System**: Robust event system for communication between components
@@ -148,6 +148,27 @@ The Terminal User Interface provides an enhanced chat experience with several ad
 - **/switch <session_name>**: Switch to a different session from within the TUI
 - **Ctrl+s**: List all available sessions
 
+
+## Web Interface
+
+OxideAgent now includes a built-in web interface with a browser client layer.
+
+Run it:
+
+```sh
+cargo run -- --interface web
+```
+
+Then open:
+
+```text
+http://127.0.0.1:8080/
+```
+
+The web UI supports chat, stream rendering, tool approvals, session switching/listing, agent switching, and model switching via the same `AppEvent` contract used by TUI.
+
+See full guide: [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md).
+
 ## Configuration
 
 The application supports configuration through both command-line arguments and config files (JSON, YAML, or TOML). The configuration system prioritizes CLI arguments over configuration file settings when both are provided.
@@ -165,6 +186,14 @@ system_prompt = "You are a Rust programming expert."
 name = "sequential-thinking"
 command = "npx"
 args = ["-y", "@modelcontextprotocol/server-sequential-thinking"]
+
+interface = "Web"
+
+[web]
+host = "127.0.0.1"
+port = 8080
+enable_cors = false
+max_payload_bytes = 1048576
 ```
 
 ## Development
@@ -199,7 +228,10 @@ cargo tarpaulin -- --test-threads 1
 │   │   ├── interface.rs      # Interface abstractions
 │   │   └── orchestrator.rs   # Core orchestration logic
 │   ├── interfaces/
-│   │   └── tui/              # Terminal UI implementation
+│   │   ├── tui/              # Terminal UI implementation
+│   │   ├── web.rs            # Built-in web interface + HTTP server + browser client
+│   │   ├── adapters.rs       # Shared transport adapter utilities
+│   │   └── capabilities.rs   # Interface capability profiles
 │   ├── cli.rs                # Command-line interface parsing
 │   ├── config.rs             # Configuration management
 │   ├── main.rs               # Main entry point
@@ -208,6 +240,7 @@ cargo tarpaulin -- --test-threads 1
 ├── Cargo.toml                # Project dependencies and metadata
 ├── README.md                 # Project documentation
 ├── ARCHITECTURE.md           # Architecture documentation
+├── docs/WEB_INTERFACE.md     # Web interface usage and extension guide
 ├── config.toml               # Default configuration file
 ├── CHANGELOG.md              # Version history
 └── examples/                 # Example implementations
@@ -229,16 +262,16 @@ The application uses an event-driven architecture with comprehensive event types
 
 Detailed execution plan: [`INTERFACE_EXPANSION_IMPLEMENTATION_PLAN.md`](INTERFACE_EXPANSION_IMPLEMENTATION_PLAN.md).
 
-The current implementation focuses on the Terminal User Interface (TUI), and now includes explicit interface scaffolding for Web, Telegram, and Discord in CLI/config (runtime implementation pending):
+The current implementation includes production TUI and a built-in Web runtime implementation. Telegram and Discord remain planned expansions:
 
 ### Web UI
 
-The project is designed with a clean separation between core logic and UI presentation, making it straightforward to add a web-based interface:
+Web UI is implemented and exposed as a built-in interface.
 
-1. **Architecture**: The core agent logic is independent of the UI layer, communicating through event channels.
-2. **API Layer**: A web API can be added to expose the same events and functionality over HTTP/WebSocket.
-3. **Frontend**: Modern web frameworks (React, Vue.js, etc.) can consume the API to provide a rich web interface.
-4. **Tauri Integration**: The project can be wrapped in Tauri to create a desktop application with a web-based frontend.
+1. **Runtime**: `--interface web` starts the embedded HTTP server.
+2. **Client Layer**: A built-in browser client is served at `/`.
+3. **API Layer**: Commands/events are exchanged through JSON `AppEvent` payloads.
+4. **Extensibility**: See [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md) for extension patterns.
 
 ### Telegram Bots
 
